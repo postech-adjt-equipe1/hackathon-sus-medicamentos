@@ -1,0 +1,59 @@
+# docker compose up  -> PostgreSQL, Redis, RabbitMQ e ingestao-service (Swagger em http://localhost:8081/swagger-ui.html)
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: sus
+      POSTGRES_USER: sus
+      POSTGRES_PASSWORD: sus
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sus -d sus"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: sus
+      RABBITMQ_DEFAULT_PASS: sus
+    ports: ["5672:5672", "15672:15672"]   # painel: http://localhost:15672 (sus/sus)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  ingestao-service:
+    build:
+      context: .
+      dockerfile: ingestao-service/Dockerfile
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/sus
+      DB_USER: sus
+      DB_PASSWORD: sus
+      RABBIT_HOST: rabbitmq
+      RABBIT_USER: sus
+      RABBIT_PASSWORD: sus
+      INGESTAO_MUNICIPIOS: "150140,270430,431490,130260,261160,240810,420910,355410"   # Belém, Maceió, Porto Alegre, Manaus, Recife, Natal, Joinville, Taubaté
+      # seed com snapshot real para o ambiente nascer com dados mesmo sem a API do governo
+      FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/seed
+    ports: ["8081:8081"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
