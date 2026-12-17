@@ -1,0 +1,67 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: ingestao-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/sus}
+    username: ${DB_USER:sus}
+    password: ${DB_PASSWORD:sus}
+  flyway:
+    table: flyway_ingestao        # cada serviço tem a sua tabela de histórico (banco compartilhado)
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: ${FLYWAY_LOCATIONS:classpath:db/migration}
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:sus}
+    password: ${RABBIT_PASSWORD:sus}
+
+ingestao:
+  api-base-url: https://apidadosabertos.saude.gov.br
+  municipios: ${INGESTAO_MUNICIPIOS:150140,270430,431490,130260,261160,240810,420910,355410}   # Belém, Maceió, Porto Alegre, Manaus, Recife, Natal, Joinville, Taubaté (IBGE, 6 dígitos)
+  cron: ${INGESTAO_CRON:0 0 3 * * *}          # todo dia às 03:00
+  zona: America/Sao_Paulo
+  executar-ao-iniciar: ${INGESTAO_AO_INICIAR:true}  # roda se ainda não houve coleta com sucesso hoje
+  alerta-horas-sem-coleta: 36
+  pagina-estoque: 1000
+  pagina-cnes: 20
+  pagina-bps: 500
+  bps-max-paginas: 4
+  bps-meses: 12
+  bps-validade-dias: 30
+  timeout-segundos: 60
+  agendamento-ativo: true
+
+resilience4j:
+  retry:
+    instances:
+      govApi:
+        max-attempts: 4
+        wait-duration: 2s
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - org.springframework.web.client.HttpServerErrorException
+          - org.springframework.web.client.HttpClientErrorException$TooManyRequests
+  circuitbreaker:
+    instances:
+      govApi:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 60
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 2
+        record-exceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - org.springframework.web.client.HttpServerErrorException
+
+management:
+  endpoints.web.exposure.include: health,info,metrics
+  endpoint.health.show-details: always
+
+springdoc:
+  swagger-ui.path: /swagger-ui.html
