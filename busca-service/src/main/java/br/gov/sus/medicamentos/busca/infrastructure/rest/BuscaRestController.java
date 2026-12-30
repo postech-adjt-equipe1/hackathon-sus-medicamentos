@@ -21,7 +21,8 @@ public class BuscaRestController {
     }
 
     @Operation(summary = "Unidades com o medicamento em estoque, da mais próxima para a mais distante do CEP",
-            description = "Aceita nome sem acento e com erro de digitação. Lotes vencidos não contam.")
+            description = "Aceita nome sem acento e com erro de digitação. Lotes vencidos não contam. A distância é "
+                    + "aproximada; origemDaPosicao diz de onde ela foi medida.")
     @GetMapping
     public BuscaRespostaDTO buscar(@RequestParam String medicamento, @RequestParam String cep) {
         return controller.buscar(medicamento, cep);

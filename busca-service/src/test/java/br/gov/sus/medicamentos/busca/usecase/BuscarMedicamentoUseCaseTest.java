@@ -52,6 +52,18 @@ class BuscarMedicamentoUseCaseTest {
     }
 
     @Test
+    @DisplayName("Mede a partir da região do CEP quando há unidades suficientes nela")
+    void usaRegiaoDoCep() {
+        var regiao = new Coordenada(-30.10, -51.23);
+        when(unidades.buscarPosicoesNaRegiao(new Cep("90040010"))).thenReturn(List.of(regiao, regiao, regiao));
+        when(unidades.buscarComMedicamento(any(), any())).thenReturn(List.of(
+                unidade(1, MUNICIPIO, new Coordenada(-30.04, -51.23), HOJE),
+                unidade(2, MUNICIPIO, new Coordenada(-30.11, -51.23), HOJE)));
+
+        assertEquals(List.of(2L, 1L), cnes("amoxicilina"));
+    }
+
+    @Test
     @DisplayName("Devolve no máximo 10 unidades")
     void limita() {
         when(unidades.buscarComMedicamento(any(), any())).thenReturn(

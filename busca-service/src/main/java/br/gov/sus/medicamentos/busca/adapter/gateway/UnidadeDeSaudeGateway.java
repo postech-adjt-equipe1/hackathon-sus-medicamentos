@@ -2,6 +2,8 @@ package br.gov.sus.medicamentos.busca.adapter.gateway;
 
 import br.gov.sus.medicamentos.busca.adapter.datasource.IEstoqueDataSource;
 import br.gov.sus.medicamentos.busca.adapter.datasource.LoteEmEstoqueDTO;
+import br.gov.sus.medicamentos.busca.entity.Cep;
+import br.gov.sus.medicamentos.busca.entity.Coordenada;
 import br.gov.sus.medicamentos.busca.entity.Endereco;
 import br.gov.sus.medicamentos.busca.entity.ItemDeEstoque;
 import br.gov.sus.medicamentos.busca.entity.LocalDoPaciente;
@@ -11,6 +13,7 @@ import br.gov.sus.medicamentos.busca.usecase.gateway.IUnidadeDeSaudeGateway;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -20,6 +23,12 @@ public class UnidadeDeSaudeGateway implements IUnidadeDeSaudeGateway {
 
     public UnidadeDeSaudeGateway(IEstoqueDataSource dataSource) {
         this.dataSource = dataSource;
+    }
+
+    @Override
+    public List<Coordenada> buscarPosicoesNaRegiao(Cep cep) {
+        return dataSource.buscarPosicoesPorPrefixoDeCep(cep.regiao()).stream()
+                .map(p -> Coordenadas.ouNull(p.latitude(), p.longitude())).filter(Objects::nonNull).toList();
     }
 
     @Override

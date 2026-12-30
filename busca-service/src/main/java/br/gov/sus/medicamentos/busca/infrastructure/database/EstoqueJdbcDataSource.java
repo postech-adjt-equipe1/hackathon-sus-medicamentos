@@ -2,6 +2,7 @@ package br.gov.sus.medicamentos.busca.infrastructure.database;
 
 import br.gov.sus.medicamentos.busca.adapter.datasource.IEstoqueDataSource;
 import br.gov.sus.medicamentos.busca.adapter.datasource.LoteEmEstoqueDTO;
+import br.gov.sus.medicamentos.busca.adapter.datasource.PosicaoDTO;
 import java.sql.Types;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -16,6 +17,16 @@ public class EstoqueJdbcDataSource implements IEstoqueDataSource {
 
     public EstoqueJdbcDataSource(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    @Override
+    public List<PosicaoDTO> buscarPosicoesPorPrefixoDeCep(String prefixo) {
+        return jdbc.sql("""
+                SELECT latitude, longitude FROM estabelecimento
+                WHERE left(cep, length(:prefixo)) = :prefixo AND codigo_cnes > 0
+                  AND latitude IS NOT NULL AND longitude IS NOT NULL
+                """)
+                .param("prefixo", prefixo).query(PosicaoDTO.class).list();
     }
 
     @Override

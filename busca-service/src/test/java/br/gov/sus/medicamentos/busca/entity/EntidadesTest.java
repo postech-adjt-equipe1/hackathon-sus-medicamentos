@@ -17,9 +17,10 @@ class EntidadesTest {
     private static final Coordenada CENTRO = new Coordenada(-30.03, -51.23);
 
     @Test
-    @DisplayName("CEP aceita pontuação")
+    @DisplayName("CEP aceita pontuação e sabe a própria região")
     void cepValido() {
         assertEquals("90040010", new Cep(" 90.040-010").digitos());
+        assertEquals("90040", new Cep("90040010").regiao());
     }
 
     @ParameterizedTest
@@ -40,8 +41,29 @@ class EntidadesTest {
     }
 
     @Test
-    @DisplayName("Local do paciente precisa de município ou coordenada")
+    @DisplayName("Mediana ignora um cadastro com posição errada")
+    void mediana() {
+        var errada = new Coordenada(-9.5, -35.7);
+        assertEquals(new Coordenada(-30.02, -51.22),
+                Coordenada.mediana(List.of(errada, new Coordenada(-30.02, -51.22), CENTRO)));
+        assertEquals(-30.0, Coordenada.mediana(List.of(new Coordenada(-29, -51), new Coordenada(-31, -51))).latitude());
+        assertThrows(DadoInvalidoException.class, () -> Coordenada.mediana(List.of()));
+    }
+
+    @Test
+    @DisplayName("Local só é refinado com pelo menos 3 unidades na região do CEP")
     void localDoPaciente() {
+        var perto = new Coordenada(-30.10, -51.20);
+        var local = LocalDoPaciente.create(431490, CENTRO);
+
+        assertEquals(CENTRO, local.refinadoCom(List.of(perto, perto)).coordenada());
+        assertEquals(LocalDoPaciente.Origem.SERVICO_DE_CEP, local.origem());
+
+        var refinado = local.refinadoCom(List.of(perto, perto, perto));
+        assertEquals(perto, refinado.coordenada());
+        assertEquals(LocalDoPaciente.Origem.REGIAO_DO_CEP, refinado.origem());
+        assertEquals(431490, refinado.codigoMunicipio());
+
         assertThrows(DadoInvalidoException.class, () -> LocalDoPaciente.create(null, null));
     }
 

@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-public record BuscaRespostaDTO(List<Unidade> unidades) {
+public record BuscaRespostaDTO(String origemDaPosicao, List<Unidade> unidades) {
 
     public record Unidade(long codigoCnes, String nome, String logradouro, String numero, String bairro,
                           String municipio, String uf, String telefone, Double distanciaKm, LocalDate dataColeta,
