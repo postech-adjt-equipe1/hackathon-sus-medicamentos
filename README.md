@@ -6,7 +6,7 @@ Hackathon FIAP – Fase 5. Monorepo Maven multi-módulo (Java 17, Spring Boot 3.
 |---|---|---|
 | `common-events` | Igor | pronto: contratos `EstoqueAtualizado` e `ItemVoltouAoEstoque` |
 | `ingestao-service` | Igor | pronto: coleta diária dos dados abertos do governo |
-| `busca-service` / bot Telegram | Luciano | em andamento: busca por nome e CEP pronta; faltam bot, cache e "me avise" |
+| `busca-service` / bot Telegram | Luciano | em andamento: busca por nome e CEP e bot prontos; faltam cache e "me avise" |
 | `estoque-service` (gestor) | Fernanda | a fazer (27/12–05/01) |
 | `remanejamento-service`, gateway | Caio | a fazer (06–13/01) |
 
@@ -55,7 +55,12 @@ Build e testes (os de integração usam Testcontainers, então precisam de Docke
 | `infrastructure` | Frameworks e drivers | REST, JDBC, BrasilAPI e configuração do Spring |
 
 - **Cobertura**: `mvn verify` falha abaixo de 80% das linhas do `busca-service`.
-- **Pendente**: bot do Telegram, cache Redis e "me avise quando chegar".
+- **Bot do Telegram**: responde a frases como "tem amoxicilina perto do centro?". Se faltar o CEP, ele pergunta, e lembra o
+  CEP e o último medicamento nas próximas mensagens. Guarda só isso (tabela `conversa`); `/apagar` remove.
+  - Para ligar: crie o bot no [@BotFather](https://t.me/BotFather) e ponha `TELEGRAM_BOT_TOKEN=<token>` num arquivo `.env`
+    na raiz (já ignorado pelo Git). Sem o token, a API sobe normalmente e o bot fica desligado.
+  - Usa long polling, então não precisa de endereço público. Só uma instância por token pode rodar de cada vez.
+- **Pendente**: cache Redis e "me avise quando chegar".
 
 ## Passagem do bloco 1 (Igor) — o que está pronto
 
