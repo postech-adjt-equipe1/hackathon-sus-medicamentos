@@ -14,6 +14,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -29,6 +30,13 @@ public class UnidadeDeSaudeGateway implements IUnidadeDeSaudeGateway {
     public List<Coordenada> buscarPosicoesNaRegiao(Cep cep) {
         return dataSource.buscarPosicoesPorPrefixoDeCep(cep.regiao()).stream()
                 .map(p -> Coordenadas.ouNull(p.latitude(), p.longitude())).filter(Objects::nonNull).toList();
+    }
+
+    @Override
+    public Optional<UnidadeDeSaude> buscarPorCnes(long codigoCnes) {
+        return dataSource.buscarUnidade(codigoCnes).map(u -> UnidadeDeSaude.create(u.codigoCnes(), u.nome(),
+                new Endereco(u.logradouro(), u.numero(), u.bairro(), u.municipio(), u.uf()), u.telefone(),
+                u.codigoMunicipio(), Coordenadas.ouNull(u.latitude(), u.longitude()), null, List.of()));
     }
 
     @Override

@@ -6,7 +6,6 @@ import br.gov.sus.medicamentos.busca.entity.NomeDeMedicamento;
 import br.gov.sus.medicamentos.busca.entity.UnidadeDeSaude;
 import br.gov.sus.medicamentos.busca.usecase.dto.BuscaDTO;
 import br.gov.sus.medicamentos.busca.usecase.dto.ResultadoDaBusca;
-import br.gov.sus.medicamentos.busca.usecase.exception.CepNaoEncontradoException;
 import br.gov.sus.medicamentos.busca.usecase.gateway.ICepGateway;
 import br.gov.sus.medicamentos.busca.usecase.gateway.IUnidadeDeSaudeGateway;
 import java.time.Clock;
@@ -18,25 +17,26 @@ public class BuscarMedicamentoUseCase {
     private static final int MAXIMO_DE_UNIDADES = 10;
 
     private final IUnidadeDeSaudeGateway unidadeGateway;
-    private final ICepGateway cepGateway;
+    private final LocalizarPacienteUseCase localizarPaciente;
     private final Clock relogio;
 
-    private BuscarMedicamentoUseCase(IUnidadeDeSaudeGateway unidadeGateway, ICepGateway cepGateway, Clock relogio) {
+    private BuscarMedicamentoUseCase(IUnidadeDeSaudeGateway unidadeGateway, LocalizarPacienteUseCase localizarPaciente,
+                                     Clock relogio) {
         this.unidadeGateway = unidadeGateway;
-        this.cepGateway = cepGateway;
+        this.localizarPaciente = localizarPaciente;
         this.relogio = relogio;
     }
 
     public static BuscarMedicamentoUseCase create(IUnidadeDeSaudeGateway unidadeGateway, ICepGateway cepGateway,
                                                   Clock relogio) {
-        return new BuscarMedicamentoUseCase(unidadeGateway, cepGateway, relogio);
+        return new BuscarMedicamentoUseCase(unidadeGateway,
+                LocalizarPacienteUseCase.create(cepGateway, unidadeGateway), relogio);
     }
 
     public ResultadoDaBusca run(BuscaDTO busca) {
         var medicamento = new NomeDeMedicamento(busca.medicamento());
         var cep = new Cep(busca.cep());
-        var local = cepGateway.localizar(cep).orElseThrow(CepNaoEncontradoException::new)
-                .refinadoCom(unidadeGateway.buscarPosicoesNaRegiao(cep));
+        var local = localizarPaciente.run(cep);
 
         var hoje = LocalDate.now(relogio);
         var unidades = unidadeGateway.buscarComMedicamento(medicamento.valor(), local).stream()

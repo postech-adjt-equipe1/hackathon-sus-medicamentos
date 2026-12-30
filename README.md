@@ -6,7 +6,7 @@ Hackathon FIAP – Fase 5. Monorepo Maven multi-módulo (Java 17, Spring Boot 3.
 |---|---|---|
 | `common-events` | Igor | pronto: contratos `EstoqueAtualizado` e `ItemVoltouAoEstoque` |
 | `ingestao-service` | Igor | pronto: coleta diária dos dados abertos do governo |
-| `busca-service` / bot Telegram | Luciano | em andamento: busca por nome e CEP e bot prontos; faltam cache e "me avise" |
+| `busca-service` / bot Telegram | Luciano | em andamento: busca, bot e "me avise" prontos; falta o cache |
 | `estoque-service` (gestor) | Fernanda | a fazer (27/12–05/01) |
 | `remanejamento-service`, gateway | Caio | a fazer (06–13/01) |
 
@@ -56,11 +56,22 @@ Build e testes (os de integração usam Testcontainers, então precisam de Docke
 
 - **Cobertura**: `mvn verify` falha abaixo de 80% das linhas do `busca-service`.
 - **Bot do Telegram**: responde a frases como "tem amoxicilina perto do centro?". Se faltar o CEP, ele pergunta, e lembra o
-  CEP e o último medicamento nas próximas mensagens. Guarda só isso (tabela `conversa`); `/apagar` remove.
+  CEP e o último medicamento nas próximas mensagens. Guarda só isso (tabela `conversa`) e os avisos; `/apagar` remove tudo.
   - Para ligar: crie o bot no [@BotFather](https://t.me/BotFather) e ponha `TELEGRAM_BOT_TOKEN=<token>` num arquivo `.env`
     na raiz (já ignorado pelo Git). Sem o token, a API sobe normalmente e o bot fica desligado.
   - Usa long polling, então não precisa de endereço público. Só uma instância por token pode rodar de cada vez.
-- **Pendente**: cache Redis e "me avise quando chegar".
+- **"Me avise quando chegar"**: sem estoque, o bot mostra um botão que inscreve o paciente (ou `/avisar amoxicilina 90040-010`).
+  Quando chega um `ItemVoltouAoEstoque`, avisa quem procura aquele medicamento no mesmo município ou a até 50 km da unidade
+  e encerra a inscrição. Se o Telegram falhar, tenta 5 vezes e depois guarda a mensagem na fila `busca.item-voltou.dlq`.
+- **Para a Fernanda**: publique `ItemVoltouAoEstoque` em `estoque.events` com a routing key `estoque.item-voltou`. Para testar
+  antes disso, inscreva-se pelo bot e publique em http://localhost:15672 → Exchanges → `estoque.events` → Publish message, com a
+  propriedade `content_type` = `application/json` e um CNES que exista em `estabelecimento`:
+
+```json
+{"eventId":"3f0c5c1e-6a53-4b52-9a53-0d6f0c0c1a11","ocorridoEm":"2027-01-03T12:00:00Z","codigoCnes":55468,"codigoMunicipio":240810,"codigoCatmat":"BR0271089U0041","descricaoProduto":"AMOXICILINA 500 MG CÁPSULA","quantidade":30}
+```
+
+- **Pendente**: cache Redis nas buscas.
 
 ## Passagem do bloco 1 (Igor) — o que está pronto
 

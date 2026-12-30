@@ -61,11 +61,15 @@ services:
       dockerfile: busca-service/Dockerfile
     depends_on:
       postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
       ingestao-service: { condition: service_started }
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/sus
       DB_USER: sus
       DB_PASSWORD: sus
+      RABBIT_HOST: rabbitmq
+      RABBIT_USER: sus
+      RABBIT_PASSWORD: sus
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
     ports: ["8082:8082"]
     healthcheck:

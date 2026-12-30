@@ -12,6 +12,18 @@ spring:
     table: flyway_busca
     baseline-on-migrate: true
     baseline-version: 0
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:sus}
+    password: ${RABBIT_PASSWORD:sus}
+    listener.simple:
+      default-requeue-rejected: false
+      retry:
+        enabled: true
+        max-attempts: 5
+        initial-interval: 2s
+        multiplier: 2
   mvc.problemdetails.enabled: true
 
 busca:

@@ -9,6 +9,8 @@ import br.gov.sus.medicamentos.busca.adapter.datasource.EnderecoDoCepDTO;
 import br.gov.sus.medicamentos.busca.adapter.datasource.ICepDataSource;
 import br.gov.sus.medicamentos.busca.adapter.datasource.IConversaDataSource;
 import br.gov.sus.medicamentos.busca.adapter.datasource.IEstoqueDataSource;
+import br.gov.sus.medicamentos.busca.adapter.datasource.IInscricaoDataSource;
+import br.gov.sus.medicamentos.busca.adapter.datasource.InscricaoAvisoDTO;
 import br.gov.sus.medicamentos.busca.adapter.datasource.LoteEmEstoqueDTO;
 import br.gov.sus.medicamentos.busca.usecase.exception.ConsultaDeCepIndisponivelException;
 import java.math.BigDecimal;
@@ -32,7 +34,8 @@ class BotControllerTest {
     private final IEstoqueDataSource estoque = mock(IEstoqueDataSource.class);
     private final ICepDataSource cep = mock(ICepDataSource.class);
     private final ConversasEmMemoria conversas = new ConversasEmMemoria();
-    private final BotController bot = BotController.create(estoque, cep, conversas,
+    private final IInscricaoDataSource inscricoes = mock(IInscricaoDataSource.class);
+    private final BotController bot = BotController.create(estoque, cep, conversas, inscricoes,
             Clock.fixed(Instant.parse("2027-01-10T12:00:00Z"), ZoneOffset.UTC));
 
     @BeforeEach
@@ -79,8 +82,32 @@ class BotControllerTest {
         assertEquals(responder("/start"), responder("bom dia!"));
         responder("amoxicilina 90040010");
         assertFalse(conversas.dados.isEmpty());
-        assertEquals("Pronto, apaguei os seus dados.", responder("/apagar"));
+        assertEquals("Pronto, apaguei os seus dados e cancelei os seus avisos.", responder("/apagar"));
         assertTrue(conversas.dados.isEmpty());
+        verify(inscricoes).removerTodasDoChat(PACIENTE);
+    }
+
+    @Test
+    @DisplayName("Sem estoque, oferece o aviso num botão que já leva o medicamento")
+    void ofereceAviso() {
+        assertNull(bot.responder(PACIENTE, "amoxicilina 90040010").botao());
+
+        var botao = bot.responder(PACIENTE, "dipirona sódica").botao();
+        assertEquals("/avisar dipirona sódica", botao.comando());
+
+        responder("losartana");
+        assertTrue(responder(botao.comando()).startsWith("Combinado! Escrevo aqui quando dipirona sódica chegar"));
+        verify(inscricoes).salvar(new InscricaoAvisoDTO(PACIENTE, "dipirona sódica", 431490, -30.03, -51.23));
+
+        String nomeLongo = "medicamento-de-nome-bem-comprido-que-nao-cabe-no-limite-do-botao";
+        assertEquals("/avisar", bot.responder(PACIENTE, nomeLongo).botao().comando());
+    }
+
+    @Test
+    @DisplayName("/avisar sem pesquisa anterior explica o que falta")
+    void avisarSemDados() {
+        assertTrue(responder("/avisar").startsWith("Preciso do medicamento e do seu CEP"));
+        verifyNoInteractions(inscricoes);
     }
 
     private String responder(String texto) {

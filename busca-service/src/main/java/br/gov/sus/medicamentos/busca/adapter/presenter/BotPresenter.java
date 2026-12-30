@@ -1,12 +1,15 @@
 package br.gov.sus.medicamentos.busca.adapter.presenter;
 
+import br.gov.sus.medicamentos.busca.adapter.presenter.RespostaDoBotDTO.Botao;
 import br.gov.sus.medicamentos.busca.entity.Conversa;
 import br.gov.sus.medicamentos.busca.entity.Endereco;
+import br.gov.sus.medicamentos.busca.entity.InscricaoDeAviso;
 import br.gov.sus.medicamentos.busca.entity.ItemDeEstoque;
 import br.gov.sus.medicamentos.busca.entity.LocalDoPaciente;
 import br.gov.sus.medicamentos.busca.entity.UnidadeDeSaude;
 import br.gov.sus.medicamentos.busca.usecase.dto.ResultadoDaBusca;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Objects;
@@ -15,6 +18,9 @@ import java.util.stream.Stream;
 
 public final class BotPresenter {
 
+    public static final String COMANDO_AVISAR = "/avisar";
+
+    private static final int LIMITE_DO_BOTAO_EM_BYTES = 64;
     private static final int MAXIMO_DE_UNIDADES = 5;
     private static final int MAXIMO_DE_ITENS = 3;
     private static final int TAMANHO_DA_DESCRICAO = 80;
@@ -24,30 +30,32 @@ public final class BotPresenter {
     private BotPresenter() {}
 
     public static RespostaDoBotDTO ajuda() {
-        return new RespostaDoBotDTO("""
+        return RespostaDoBotDTO.semBotao("""
                 Olá! Eu mostro em quais unidades do SUS há um medicamento em estoque perto de você.
 
                 Escreva o nome do medicamento e o seu CEP. Exemplo:
                 tem amoxicilina perto do 90040-010?
 
-                Guardo só o seu CEP e o último medicamento pesquisado. Para apagar, envie /apagar.""");
+                Se não houver estoque, envie /avisar e eu escrevo quando o medicamento chegar.
+
+                Guardo só o seu CEP, o último medicamento pesquisado e os seus avisos. Para apagar tudo, envie /apagar.""");
     }
 
     public static RespostaDoBotDTO pedirCep(Conversa conversa) {
-        return new RespostaDoBotDTO("Qual é o seu CEP? Vou procurar %s nas unidades mais próximas."
+        return RespostaDoBotDTO.semBotao("Qual é o seu CEP? Vou procurar %s nas unidades mais próximas."
                 .formatted(conversa.medicamento().valor()));
     }
 
     public static RespostaDoBotDTO pedirMedicamento() {
-        return new RespostaDoBotDTO("CEP anotado. Qual medicamento você procura?");
+        return RespostaDoBotDTO.semBotao("CEP anotado. Qual medicamento você procura?");
     }
 
     public static RespostaDoBotDTO dadosApagados() {
-        return new RespostaDoBotDTO("Pronto, apaguei os seus dados.");
+        return RespostaDoBotDTO.semBotao("Pronto, apaguei os seus dados e cancelei os seus avisos.");
     }
 
     public static RespostaDoBotDTO erro(String mensagem) {
-        return new RespostaDoBotDTO(mensagem + ".");
+        return RespostaDoBotDTO.semBotao(mensagem + ".");
     }
 
     public static RespostaDoBotDTO resultado(Conversa conversa, ResultadoDaBusca resultado) {
@@ -57,11 +65,12 @@ public final class BotPresenter {
             return new RespostaDoBotDTO("""
                     Não encontrei %s em estoque perto do CEP %s.
 
-                    Para usar outro CEP, é só enviar o número.""".formatted(medicamento, cep));
+                    Toque no botão para eu avisar quando chegar. Para usar outro CEP, é só enviar o número."""
+                    .formatted(medicamento, cep), new Botao("Me avise quando chegar", comandoDeAviso(medicamento)));
         }
         String unidades = resultado.unidades().stream().limit(MAXIMO_DE_UNIDADES)
                 .map(u -> unidade(u, resultado.local())).collect(Collectors.joining("\n\n"));
-        return new RespostaDoBotDTO("""
+        return RespostaDoBotDTO.semBotao("""
                 Encontrei %s perto do CEP %s:
 
                 %s
@@ -70,16 +79,44 @@ public final class BotPresenter {
                 Para usar outro CEP, é só enviar o número.""".formatted(medicamento, cep, unidades));
     }
 
+    public static RespostaDoBotDTO avisoCriado(InscricaoDeAviso inscricao) {
+        return RespostaDoBotDTO.semBotao("Combinado! Escrevo aqui quando %s chegar a uma unidade perto de você."
+                .formatted(inscricao.medicamento().valor()));
+    }
+
+    public static RespostaDoBotDTO pesquiseAntesDoAviso() {
+        return RespostaDoBotDTO.semBotao("""
+                Preciso do medicamento e do seu CEP para avisar. Exemplo:
+                /avisar amoxicilina 90040-010""");
+    }
+
+    public static String chegou(InscricaoDeAviso inscricao, String descricao, UnidadeDeSaude unidade) {
+        return """
+                Chegou! %s voltou ao estoque:
+
+                %s
+
+                Confirme com a unidade antes de ir. Este aviso foi encerrado; para receber outro, envie /avisar %s."""
+                .formatted(descricao, identificacao(unidade, inscricao.local()), inscricao.medicamento().valor());
+    }
+
+    private static String comandoDeAviso(String medicamento) {
+        String comando = COMANDO_AVISAR + " " + medicamento;
+        return comando.getBytes(StandardCharsets.UTF_8).length <= LIMITE_DO_BOTAO_EM_BYTES ? comando : COMANDO_AVISAR;
+    }
+
     private static String unidade(UnidadeDeSaude u, LocalDoPaciente local) {
+        String itens = u.itens().stream().limit(MAXIMO_DE_ITENS).map(BotPresenter::item)
+                .collect(Collectors.joining("\n"));
+        return juntar("\n", identificacao(u, local), itens, "Estoque informado em " + DATA.format(u.dataColeta()));
+    }
+
+    private static String identificacao(UnidadeDeSaude u, LocalDoPaciente local) {
         var distancia = u.distanciaKmAte(local);
-        var linhas = Stream.<String>builder()
-                .add(u.nome() + (distancia.isPresent()
-                        ? String.format(BRASIL, " (%.1f km)", distancia.getAsDouble()) : ""))
-                .add(endereco(u.endereco()))
-                .add(preenchido(u.telefone()) ? "Telefone: " + u.telefone() : "");
-        u.itens().stream().limit(MAXIMO_DE_ITENS).map(BotPresenter::item).forEach(linhas::add);
-        linhas.add("Estoque informado em " + DATA.format(u.dataColeta()));
-        return linhas.build().filter(BotPresenter::preenchido).collect(Collectors.joining("\n"));
+        return juntar("\n",
+                u.nome() + (distancia.isPresent() ? String.format(BRASIL, " (%.1f km)", distancia.getAsDouble()) : ""),
+                endereco(u.endereco()),
+                u.telefone() == null || u.telefone().isBlank() ? null : "Telefone: " + u.telefone());
     }
 
     private static String endereco(Endereco e) {
@@ -100,9 +137,5 @@ public final class BotPresenter {
     private static String juntar(String separador, String... partes) {
         return Stream.of(partes).filter(Objects::nonNull).filter(p -> !p.isBlank())
                 .collect(Collectors.joining(separador));
-    }
-
-    private static boolean preenchido(String texto) {
-        return texto != null && !texto.isBlank();
     }
 }
