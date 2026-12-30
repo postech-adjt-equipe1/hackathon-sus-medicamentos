@@ -23,6 +23,7 @@ class InterpretadorDeMensagemTest {
             "9004001                                 |                   | 9004001",
             "oi, tudo                                | tudo              |",
             "bom dia!                                |                   |",
+            "' amoxicilina 90040010'                 | amoxicilina       | 90040010",
             "👍                                      | 👍                |"})
     void interpreta(String texto, String medicamento, String cep) {
         assertEquals(new MensagemDTO(1, medicamento, cep), InterpretadorDeMensagem.interpretar(1, texto));

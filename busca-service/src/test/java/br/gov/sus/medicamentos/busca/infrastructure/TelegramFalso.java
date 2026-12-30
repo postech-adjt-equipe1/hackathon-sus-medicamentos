@@ -37,6 +37,7 @@ class TelegramFalso {
             enviadas.add(json.readTree(ex.getRequestBody()));
             responder(ex, "{\"ok\":true,\"result\":{}}");
         });
+        servidor.createContext("/bot" + TOKEN + "/answerCallbackQuery", ex -> responder(ex, "{\"ok\":true}"));
         servidor.setExecutor(Executors.newCachedThreadPool(r -> {
             var t = new Thread(r);
             t.setDaemon(true);
@@ -55,8 +56,18 @@ class TelegramFalso {
                 .formatted(proximoId.getAndIncrement(), chat, tipoDoChat, texto));
     }
 
+    void pacienteTocaNoBotao(long chat, String comando) {
+        recebidas.add("""
+                {"update_id":%d,"callback_query":{"id":"1","data":"%s","message":{"chat":{"id":%d,"type":"private"}}}}"""
+                .formatted(proximoId.getAndIncrement(), comando, chat));
+    }
+
     JsonNode proximaResposta() {
         return esperar(enviadas, 10_000);
+    }
+
+    boolean haRespostaPendente() {
+        return !enviadas.isEmpty();
     }
 
     private static <T> T esperar(BlockingQueue<T> fila, long milissegundos) {
