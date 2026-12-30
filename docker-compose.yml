@@ -61,12 +61,14 @@ services:
       dockerfile: busca-service/Dockerfile
     depends_on:
       postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
       ingestao-service: { condition: service_started }
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/sus
       DB_USER: sus
       DB_PASSWORD: sus
+      REDIS_HOST: redis
       RABBIT_HOST: rabbitmq
       RABBIT_USER: sus
       RABBIT_PASSWORD: sus

@@ -6,7 +6,7 @@ Hackathon FIAP – Fase 5. Monorepo Maven multi-módulo (Java 17, Spring Boot 3.
 |---|---|---|
 | `common-events` | Igor | pronto: contratos `EstoqueAtualizado` e `ItemVoltouAoEstoque` |
 | `ingestao-service` | Igor | pronto: coleta diária dos dados abertos do governo |
-| `busca-service` / bot Telegram | Luciano | em andamento: busca, bot e "me avise" prontos; falta o cache |
+| `busca-service` / bot Telegram | Luciano | em andamento: pronto: busca por nome e CEP, bot e "me avise" |
 | `estoque-service` (gestor) | Fernanda | a fazer (27/12–05/01) |
 | `remanejamento-service`, gateway | Caio | a fazer (06–13/01) |
 
@@ -36,7 +36,7 @@ Municípios coletados: `INGESTAO_MUNICIPIOS` (códigos IBGE de 6 dígitos, separ
 
 Build e testes (os de integração usam Testcontainers, então precisam de Docker): `mvn verify`
 
-## Bloco 2 (Luciano) — em andamento
+## Bloco 2 (Luciano) — pronto
 
 - **Busca**: `GET /api/v1/busca?medicamento=amoxicilna&cep=90040-010` devolve até 10 unidades com saldo não vencido, no
   município do CEP ou a até 50 km, da mais próxima para a mais distante. Unidades sem coordenada vão para o fim.
@@ -71,7 +71,9 @@ Build e testes (os de integração usam Testcontainers, então precisam de Docke
 {"eventId":"3f0c5c1e-6a53-4b52-9a53-0d6f0c0c1a11","ocorridoEm":"2027-01-03T12:00:00Z","codigoCnes":55468,"codigoMunicipio":240810,"codigoCatmat":"BR0271089U0041","descricaoProduto":"AMOXICILINA 500 MG CÁPSULA","quantidade":30}
 ```
 
-- **Pendente**: cache Redis nas buscas.
+- **Cache (Redis)**: a consulta ao CEP fica guardada por 1 dia e os lotes da busca por 10 minutos. Se o Redis cair, a busca
+  continua funcionando direto no banco.
+- **Pendente**: testar o "me avise" com o evento real do `estoque-service`.
 
 ## Passagem do bloco 1 (Igor) — o que está pronto
 

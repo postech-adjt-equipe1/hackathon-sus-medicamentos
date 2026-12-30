@@ -2,6 +2,7 @@ package br.gov.sus.medicamentos.busca.infrastructure.brasilapi;
 
 import br.gov.sus.medicamentos.busca.adapter.datasource.EnderecoDoCepDTO;
 import br.gov.sus.medicamentos.busca.adapter.datasource.ICepDataSource;
+import br.gov.sus.medicamentos.busca.infrastructure.config.CacheConfig;
 import br.gov.sus.medicamentos.busca.usecase.exception.ConsultaDeCepIndisponivelException;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
@@ -13,6 +14,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -46,6 +48,7 @@ public class BrasilApiCepDataSource implements ICepDataSource {
     record Coordenadas(Double latitude, Double longitude) {}
 
     @Override
+    @Cacheable(CacheConfig.ENDERECOS)
     @Retry(name = "brasilApi", fallbackMethod = "indisponivel")
     @CircuitBreaker(name = "brasilApi")
     public Optional<EnderecoDoCepDTO> buscar(String cep) {
