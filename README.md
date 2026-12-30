@@ -38,10 +38,19 @@ Build e testes (os de integração usam Testcontainers, então precisam de Docke
 
 ## Bloco 2 (Luciano) — em andamento
 
-- **Busca**: `GET /api/busca?medicamento=amoxicilna&cep=90040-010` devolve até 10 unidades com saldo não vencido, no
+- **Busca**: `GET /api/v1/busca?medicamento=amoxicilna&cep=90040-010` devolve até 10 unidades com saldo não vencido, no
   município do CEP ou a até 50 km, da mais próxima para a mais distante. Unidades sem coordenada vão para o fim.
 - **Limite da distância**: a BrasilAPI costuma devolver o centro da cidade, e não a rua (quatro CEPs de Joinville, em
   bairros diferentes, vieram com a mesma coordenada). A distância sai desse ponto, não do endereço.
+- **Arquitetura**: Clean Architecture. As dependências só apontam para dentro.
+
+| Pacote | Camada | Conteúdo |
+|---|---|---|
+| `entity` | Entidades | regras do negócio: validade do lote, raio de atendimento, distância, CEP válido |
+| `usecase` | Casos de uso | `BuscarMedicamentoUseCase` e as interfaces dos gateways |
+| `adapter` | Adaptadores | controller, gateways, presenter e as interfaces das origens de dados |
+| `infrastructure` | Frameworks e drivers | REST, JDBC, BrasilAPI e configuração do Spring |
+
 - **Pendente**: bot do Telegram, cache Redis e "me avise quando chegar".
 
 ## Passagem do bloco 1 (Igor) — o que está pronto
