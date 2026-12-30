@@ -24,7 +24,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 @AutoConfigureMockMvc
 @SpringBootTest(properties = {
-        "spring.flyway.locations=filesystem:../ingestao-service/src/main/resources/db/migration",
+        "spring.flyway.locations=filesystem:../ingestao-service/src/main/resources/db/migration,classpath:db/migration",
         "resilience4j.retry.instances.brasilApi.wait-duration=10ms"})
 class BuscaIntegracaoTest {
 

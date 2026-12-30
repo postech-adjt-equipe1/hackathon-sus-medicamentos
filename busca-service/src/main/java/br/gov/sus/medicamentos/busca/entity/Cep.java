@@ -10,4 +10,8 @@ public record Cep(String digitos) {
     public String regiao() {
         return digitos.substring(0, 5);
     }
+
+    public String formatado() {
+        return digitos.substring(0, 5) + "-" + digitos.substring(5);
+    }
 }

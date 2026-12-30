@@ -12,7 +12,12 @@ import org.springframework.context.annotation.Configuration;
 public class BuscaConfig {
 
     @Bean
-    BuscaController buscaController(IEstoqueDataSource estoque, ICepDataSource cep) {
-        return BuscaController.create(estoque, cep, Clock.system(ZoneId.of("America/Sao_Paulo")));
+    Clock relogio() {
+        return Clock.system(ZoneId.of("America/Sao_Paulo"));
+    }
+
+    @Bean
+    BuscaController buscaController(IEstoqueDataSource estoque, ICepDataSource cep, Clock relogio) {
+        return BuscaController.create(estoque, cep, relogio);
     }
 }
