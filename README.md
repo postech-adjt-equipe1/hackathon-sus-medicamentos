@@ -40,8 +40,10 @@ Build e testes (os de integração usam Testcontainers, então precisam de Docke
 
 - **Busca**: `GET /api/v1/busca?medicamento=amoxicilna&cep=90040-010` devolve até 10 unidades com saldo não vencido, no
   município do CEP ou a até 50 km, da mais próxima para a mais distante. Unidades sem coordenada vão para o fim.
-- **Limite da distância**: a BrasilAPI costuma devolver o centro da cidade, e não a rua (quatro CEPs de Joinville, em
-  bairros diferentes, vieram com a mesma coordenada). A distância sai desse ponto, não do endereço.
+- **Distância aproximada**: a BrasilAPI costuma devolver o centro da cidade, não a rua. Com 3 ou mais unidades na mesma
+  região do CEP (5 primeiros dígitos), a posição usada é a mediana delas. Em 686 unidades do CNES de Joinville, Natal e
+  Maceió, isso baixou o erro mediano de 0,9 / 2,0 / 3,2 km para 0,5 / 0,7 / 1,1 km, nas regiões que atendem ao mínimo.
+  O campo `origemDaPosicao` diz qual posição foi usada.
 - **Arquitetura**: Clean Architecture. As dependências só apontam para dentro, e o `ArquiteturaTest` quebra o build se
   alguma camada interna usar Spring, banco ou uma camada externa.
 
