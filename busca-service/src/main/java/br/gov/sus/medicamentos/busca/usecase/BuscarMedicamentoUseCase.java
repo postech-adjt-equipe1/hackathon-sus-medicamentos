@@ -1,8 +1,8 @@
 package br.gov.sus.medicamentos.busca.usecase;
 
 import br.gov.sus.medicamentos.busca.entity.Cep;
-import br.gov.sus.medicamentos.busca.entity.DadoInvalidoException;
 import br.gov.sus.medicamentos.busca.entity.LocalDoPaciente;
+import br.gov.sus.medicamentos.busca.entity.NomeDeMedicamento;
 import br.gov.sus.medicamentos.busca.entity.UnidadeDeSaude;
 import br.gov.sus.medicamentos.busca.usecase.dto.BuscaDTO;
 import br.gov.sus.medicamentos.busca.usecase.dto.ResultadoDaBusca;
@@ -15,7 +15,6 @@ import java.util.Comparator;
 
 public class BuscarMedicamentoUseCase {
 
-    private static final int MINIMO_DE_LETRAS = 3;
     private static final int MAXIMO_DE_UNIDADES = 10;
 
     private final IUnidadeDeSaudeGateway unidadeGateway;
@@ -34,16 +33,13 @@ public class BuscarMedicamentoUseCase {
     }
 
     public ResultadoDaBusca run(BuscaDTO busca) {
-        String medicamento = busca.medicamento() == null ? "" : busca.medicamento().trim();
-        if (medicamento.length() < MINIMO_DE_LETRAS) {
-            throw new DadoInvalidoException("Informe ao menos 3 letras do medicamento");
-        }
+        var medicamento = new NomeDeMedicamento(busca.medicamento());
         var cep = new Cep(busca.cep());
         var local = cepGateway.localizar(cep).orElseThrow(CepNaoEncontradoException::new)
                 .refinadoCom(unidadeGateway.buscarPosicoesNaRegiao(cep));
 
         var hoje = LocalDate.now(relogio);
-        var unidades = unidadeGateway.buscarComMedicamento(medicamento, local).stream()
+        var unidades = unidadeGateway.buscarComMedicamento(medicamento.valor(), local).stream()
                 .filter(u -> u.atende(local))
                 .map(u -> u.comEstoqueValidoEm(hoje))
                 .filter(UnidadeDeSaude::temEstoque)
