@@ -24,6 +24,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 @DirtiesContext
 @SpringBootTest(properties = {
+        "spring.cache.type=none",
         "spring.flyway.locations="
                 + "filesystem:../ingestao-service/src/main/resources/db/migration,classpath:db/migration",
         "spring.rabbitmq.listener.simple.auto-startup=false"})

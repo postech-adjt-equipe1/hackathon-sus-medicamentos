@@ -4,9 +4,11 @@ import br.gov.sus.medicamentos.busca.adapter.datasource.IEstoqueDataSource;
 import br.gov.sus.medicamentos.busca.adapter.datasource.LoteEmEstoqueDTO;
 import br.gov.sus.medicamentos.busca.adapter.datasource.PosicaoDTO;
 import br.gov.sus.medicamentos.busca.adapter.datasource.UnidadeDTO;
+import br.gov.sus.medicamentos.busca.infrastructure.config.CacheConfig;
 import java.sql.Types;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -42,6 +44,7 @@ public class EstoqueJdbcDataSource implements IEstoqueDataSource {
     }
 
     @Override
+    @Cacheable(CacheConfig.LOTES)
     public List<LoteEmEstoqueDTO> buscarLotes(String medicamento, Integer codigoMunicipio, Double latitude,
                                               Double longitude, int raioKm) {
         return jdbc.sql("""

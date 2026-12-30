@@ -12,6 +12,11 @@ spring:
     table: flyway_busca
     baseline-on-migrate: true
     baseline-version: 0
+  data.redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    connect-timeout: 500ms
+    timeout: 500ms
   rabbitmq:
     host: ${RABBIT_HOST:localhost}
     port: ${RABBIT_PORT:5672}
