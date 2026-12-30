@@ -1,0 +1,41 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: busca-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/sus}
+    username: ${DB_USER:sus}
+    password: ${DB_PASSWORD:sus}
+  mvc.problemdetails.enabled: true
+
+busca:
+  brasil-api-url: https://brasilapi.com.br
+
+resilience4j:
+  retry:
+    instances:
+      brasilApi:
+        max-attempts: 3
+        wait-duration: 500ms
+        retry-exceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - org.springframework.web.client.HttpServerErrorException
+  circuitbreaker:
+    instances:
+      brasilApi:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 60
+        wait-duration-in-open-state: 30s
+        record-exceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - org.springframework.web.client.HttpServerErrorException
+
+management:
+  endpoints.web.exposure.include: health,info,metrics
+  endpoint.health.show-details: always
+
+springdoc:
+  swagger-ui.path: /swagger-ui.html

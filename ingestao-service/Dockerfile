@@ -4,6 +4,7 @@ WORKDIR /src
 COPY pom.xml .
 COPY common-events/pom.xml common-events/
 COPY ingestao-service/pom.xml ingestao-service/
+COPY busca-service/pom.xml busca-service/
 RUN mvn -q -B -pl ingestao-service -am dependency:go-offline || true
 COPY common-events common-events
 COPY ingestao-service ingestao-service

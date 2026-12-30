@@ -17,6 +17,7 @@
   <modules>
     <module>common-events</module>
     <module>ingestao-service</module>
+    <module>busca-service</module>
   </modules>
 
   <properties>
