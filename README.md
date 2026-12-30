@@ -42,7 +42,8 @@ Build e testes (os de integração usam Testcontainers, então precisam de Docke
   município do CEP ou a até 50 km, da mais próxima para a mais distante. Unidades sem coordenada vão para o fim.
 - **Limite da distância**: a BrasilAPI costuma devolver o centro da cidade, e não a rua (quatro CEPs de Joinville, em
   bairros diferentes, vieram com a mesma coordenada). A distância sai desse ponto, não do endereço.
-- **Arquitetura**: Clean Architecture. As dependências só apontam para dentro.
+- **Arquitetura**: Clean Architecture. As dependências só apontam para dentro, e o `ArquiteturaTest` quebra o build se
+  alguma camada interna usar Spring, banco ou uma camada externa.
 
 | Pacote | Camada | Conteúdo |
 |---|---|---|
@@ -51,6 +52,7 @@ Build e testes (os de integração usam Testcontainers, então precisam de Docke
 | `adapter` | Adaptadores | controller, gateways, presenter e as interfaces das origens de dados |
 | `infrastructure` | Frameworks e drivers | REST, JDBC, BrasilAPI e configuração do Spring |
 
+- **Cobertura**: `mvn verify` falha abaixo de 80% das linhas do `busca-service`.
 - **Pendente**: bot do Telegram, cache Redis e "me avise quando chegar".
 
 ## Passagem do bloco 1 (Igor) — o que está pronto
