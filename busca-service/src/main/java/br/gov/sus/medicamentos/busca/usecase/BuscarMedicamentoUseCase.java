@@ -39,7 +39,8 @@ public class BuscarMedicamentoUseCase {
             throw new DadoInvalidoException("Informe ao menos 3 letras do medicamento");
         }
         var cep = new Cep(busca.cep());
-        var local = cepGateway.localizar(cep).orElseThrow(CepNaoEncontradoException::new);
+        var local = cepGateway.localizar(cep).orElseThrow(CepNaoEncontradoException::new)
+                .refinadoCom(unidadeGateway.buscarPosicoesNaRegiao(cep));
 
         var hoje = LocalDate.now(relogio);
         var unidades = unidadeGateway.buscarComMedicamento(medicamento, local).stream()

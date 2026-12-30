@@ -6,4 +6,8 @@ public record Cep(String digitos) {
         digitos = digitos == null ? "" : digitos.replaceAll("[\\s.-]", "");
         if (!digitos.matches("[0-9]{8}")) throw new DadoInvalidoException("CEP deve ter 8 dígitos");
     }
+
+    public String regiao() {
+        return digitos.substring(0, 5);
+    }
 }

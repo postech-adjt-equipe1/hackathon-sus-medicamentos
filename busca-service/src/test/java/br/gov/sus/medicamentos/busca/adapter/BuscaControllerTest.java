@@ -38,6 +38,7 @@ class BuscaControllerTest {
 
         var resposta = controller.buscar("amoxicilina", "90040-010");
 
+        assertEquals("SERVICO_DE_CEP", resposta.origemDaPosicao());
         assertEquals(2, resposta.unidades().size());
         var primeira = resposta.unidades().get(0);
         assertEquals(1.1, primeira.distanciaKm());

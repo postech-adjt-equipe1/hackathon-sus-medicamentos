@@ -91,6 +91,7 @@ class BuscaIntegracaoTest {
                     .andExpect(jsonPath("$.unidades[0].itens[0].quantidade").value(15.0))
                     .andExpect(jsonPath("$.unidades[3].distanciaKm").value(nullValue()));
         }
+        buscar("amoxicilina", "90040-010").andExpect(jsonPath("$.origemDaPosicao").value("SERVICO_DE_CEP"));
         buscar("sódica", "90040010").andExpect(jsonPath("$.unidades[*].nome", contains("LONGE")));
     }
 
@@ -98,7 +99,17 @@ class BuscaIntegracaoTest {
     void cepSemCoordenadaBuscaNoMunicipio() throws Exception {
         buscar("amoxicilina", "90000001").andExpect(status().isOk())
                 .andExpect(jsonPath("$.unidades[*].nome", containsInAnyOrder("PERTO", "LONGE", "SEM COORDENADA")))
-                .andExpect(jsonPath("$.unidades[*].distanciaKm", everyItem(nullValue())));
+                .andExpect(jsonPath("$.unidades[*].distanciaKm", everyItem(nullValue())))
+                .andExpect(jsonPath("$.origemDaPosicao").value("INDISPONIVEL"));
+    }
+
+    @Test
+    void medeADistanciaPelaRegiaoDoCepQuandoHaUnidadesSuficientes() throws Exception {
+        jdbc.update("UPDATE estabelecimento SET cep = '90040999', latitude = -30.10 WHERE codigo_cnes IN (1, 5, 6)");
+        jdbc.update("UPDATE estabelecimento SET longitude = -51.23 WHERE codigo_cnes = 5");
+        buscar("dipirona", "90040010").andExpect(jsonPath("$.origemDaPosicao").value("REGIAO_DO_CEP"))
+                .andExpect(jsonPath("$.unidades[0].nome").value("LONGE"))
+                .andExpect(jsonPath("$.unidades[0].distanciaKm").value(0.0));
     }
 
     @Test

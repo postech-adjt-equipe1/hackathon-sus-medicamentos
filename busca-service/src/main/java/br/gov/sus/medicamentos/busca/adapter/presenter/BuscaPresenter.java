@@ -9,7 +9,8 @@ public final class BuscaPresenter {
     private BuscaPresenter() {}
 
     public static BuscaRespostaDTO toDTO(ResultadoDaBusca resultado) {
-        return new BuscaRespostaDTO(resultado.unidades().stream().map(u -> toDTO(u, resultado.local())).toList());
+        return new BuscaRespostaDTO(resultado.local().origem().name(),
+                resultado.unidades().stream().map(u -> toDTO(u, resultado.local())).toList());
     }
 
     private static BuscaRespostaDTO.Unidade toDTO(UnidadeDeSaude u, LocalDoPaciente local) {
