@@ -1,4 +1,4 @@
-package br.gov.sus.medicamentos.busca;
+package br.gov.sus.medicamentos.busca.infrastructure;
 
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -85,20 +85,20 @@ class BuscaIntegracaoTest {
     void ordenaPorDistanciaSomaLotesValidosEToleraErroDeDigitacao() throws Exception {
         for (String termo : new String[] {"amoxicilina", "AMOXICILNA"}) {
             buscar(termo, "90040-010").andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].nome", contains("PERTO", "LONGE", "CIDADE VIZINHA", "SEM COORDENADA")))
-                    .andExpect(jsonPath("$[0].distanciaKm").value(1.1))
-                    .andExpect(jsonPath("$[0].itens", hasSize(1)))
-                    .andExpect(jsonPath("$[0].itens[0].quantidade").value(15.0))
-                    .andExpect(jsonPath("$[3].distanciaKm").value(nullValue()));
+                    .andExpect(jsonPath("$.unidades[*].nome", contains("PERTO", "LONGE", "CIDADE VIZINHA", "SEM COORDENADA")))
+                    .andExpect(jsonPath("$.unidades[0].distanciaKm").value(1.1))
+                    .andExpect(jsonPath("$.unidades[0].itens", hasSize(1)))
+                    .andExpect(jsonPath("$.unidades[0].itens[0].quantidade").value(15.0))
+                    .andExpect(jsonPath("$.unidades[3].distanciaKm").value(nullValue()));
         }
-        buscar("sódica", "90040010").andExpect(jsonPath("$[*].nome", contains("LONGE")));
+        buscar("sódica", "90040010").andExpect(jsonPath("$.unidades[*].nome", contains("LONGE")));
     }
 
     @Test
     void cepSemCoordenadaBuscaNoMunicipio() throws Exception {
         buscar("amoxicilina", "90000001").andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].nome", containsInAnyOrder("PERTO", "LONGE", "SEM COORDENADA")))
-                .andExpect(jsonPath("$[*].distanciaKm", everyItem(nullValue())));
+                .andExpect(jsonPath("$.unidades[*].nome", containsInAnyOrder("PERTO", "LONGE", "SEM COORDENADA")))
+                .andExpect(jsonPath("$.unidades[*].distanciaKm", everyItem(nullValue())));
     }
 
     @Test
@@ -107,11 +107,12 @@ class BuscaIntegracaoTest {
                 .andExpect(jsonPath("$.detail").value("CEP deve ter 8 dígitos"));
         buscar("am", "90040010").andExpect(status().isBadRequest());
         buscar("amoxicilina", "11111111").andExpect(status().isNotFound());
-        buscar("amoxicilina", "99999999").andExpect(status().isServiceUnavailable());
+        buscar("amoxicilina", "99999999").andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.detail").value("Consulta de CEP indisponível, tente de novo"));
     }
 
     private ResultActions buscar(String medicamento, String cep) throws Exception {
-        return mvc.perform(get("/api/busca").param("medicamento", medicamento).param("cep", cep));
+        return mvc.perform(get("/api/v1/busca").param("medicamento", medicamento).param("cep", cep));
     }
 
     private void unidade(long cnes, String nome, int municipio, Double lat, Double lon) {
