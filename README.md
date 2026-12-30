@@ -6,7 +6,7 @@ Hackathon FIAP – Fase 5. Monorepo Maven multi-módulo (Java 17, Spring Boot 3.
 |---|---|---|
 | `common-events` | Igor | pronto: contratos `EstoqueAtualizado` e `ItemVoltouAoEstoque` |
 | `ingestao-service` | Igor | pronto: coleta diária dos dados abertos do governo |
-| `busca-service` / bot Telegram | Luciano | a fazer (bloco 17–26/12) |
+| `busca-service` / bot Telegram | Luciano | em andamento: busca por nome e CEP pronta; faltam bot, cache e "me avise" |
 | `estoque-service` (gestor) | Fernanda | a fazer (27/12–05/01) |
 | `remanejamento-service`, gateway | Caio | a fazer (06–13/01) |
 
@@ -16,9 +16,9 @@ Hackathon FIAP – Fase 5. Monorepo Maven multi-módulo (Java 17, Spring Boot 3.
 docker compose up --build
 ```
 
-Sobe PostgreSQL 16, Redis 7, RabbitMQ 3 e o `ingestao-service`.
+Sobe PostgreSQL 16, Redis 7, RabbitMQ 3, o `ingestao-service` e o `busca-service`.
 
-- Swagger: http://localhost:8081/swagger-ui.html
+- Swagger: http://localhost:8081/swagger-ui.html (ingestão) e http://localhost:8082/swagger-ui.html (busca)
 - Saúde (inclui monitoramento da coleta): http://localhost:8081/actuator/health
 - RabbitMQ: http://localhost:15672 (`sus` / `sus`)
 - PostgreSQL: `localhost:5432`, banco/usuário/senha `sus`
@@ -35,6 +35,14 @@ Municípios coletados: `INGESTAO_MUNICIPIOS` (códigos IBGE de 6 dígitos, separ
 | Manaus (AM) | 130260 | Taubaté (SP) | 355410 |
 
 Build e testes (os de integração usam Testcontainers, então precisam de Docker): `mvn verify`
+
+## Bloco 2 (Luciano) — em andamento
+
+- **Busca**: `GET /api/busca?medicamento=amoxicilna&cep=90040-010` devolve até 10 unidades com saldo não vencido, no
+  município do CEP ou a até 50 km, da mais próxima para a mais distante. Unidades sem coordenada vão para o fim.
+- **Limite da distância**: a BrasilAPI costuma devolver o centro da cidade, e não a rua (quatro CEPs de Joinville, em
+  bairros diferentes, vieram com a mesma coordenada). A distância sai desse ponto, não do endereço.
+- **Pendente**: bot do Telegram, cache Redis e "me avise quando chegar".
 
 ## Passagem do bloco 1 (Igor) — o que está pronto
 
